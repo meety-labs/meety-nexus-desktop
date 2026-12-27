@@ -404,11 +404,15 @@ describe('the gateway', () => {
     await profile.signedIn(token);
     const learned: unknown[] = [];
     const current: (string | null)[] = [];
+    const asking: unknown[] = [];
     const joining = new Gateway(profile, fetcher, defaultLimits, {
-      learned: (link, lifetime, call) => learned.push([link, lifetime.aborted, call]),
+      learned: (link, lifetime, call, attempt) =>
+        learned.push([link, lifetime.aborted, call, attempt]),
       created: (link) => learned.push(['created', link]),
       current: (call) => current.push(call),
       departure: 'closeOrReturn',
+      // The request names its meeting before it goes out; the answer carries the attempt back.
+      asking: (of) => (asking.push(of), 7),
     });
     let asked = '';
     answer = ({ init }) => {
@@ -419,7 +423,8 @@ describe('the gateway', () => {
       new Request(`${app}/calls/${id}/join`, { method: 'POST' }),
     );
     expect(await response.json()).toEqual({ url: 'https://meet.example.com/r/abc' });
-    expect(learned).toEqual([['https://meet.example.com/r/abc', false, { call: id }]]);
+    expect(asking).toEqual([{ call: id }]);
+    expect(learned).toEqual([['https://meet.example.com/r/abc', false, { call: id }, 7]]);
     // Where the meeting opens decides how its page ends.
     expect(asked).toBe('{"onLeave":"closeOrReturn"}');
 
@@ -451,6 +456,7 @@ describe('the gateway', () => {
       created: () => undefined,
       current: () => undefined,
       departure: 'close',
+      asking: () => null,
     });
     let asked = '';
     answer = ({ init }) => {

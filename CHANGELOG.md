@@ -6,6 +6,11 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Links in messages open in the browser of the system, as in the web client; before, nothing happened.
+- A late answer to an earlier request to join no longer opens that meeting in place of the one asked for last.
+
 ## [0.3.1] - 2026-12-26
 
 Made for Meety Nexus 0.6.0 and Meety 0.5.1, as 0.3.0, with the same communication client and UI library; it fixes

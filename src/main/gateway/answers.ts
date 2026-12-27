@@ -30,7 +30,15 @@ export class Answers {
       path,
       method,
       lifetime,
-    }: { signIn: boolean; path: string; method: string; lifetime: AbortSignal },
+      attempt = null,
+    }: {
+      signIn: boolean;
+      path: string;
+      method: string;
+      lifetime: AbortSignal;
+      /** Of the request to join, from `Meetings.asking`. */
+      attempt?: number | null;
+    },
   ): Promise<Response> {
     const headers: Record<string, string> = { 'Cache-Control': 'no-store' };
     const retryAfter = upstream.headers.get('retry-after');
@@ -76,7 +84,7 @@ export class Answers {
     const meeting = joinedMeeting(path);
     if (upstream.status === 200 && meeting !== null && isRecord(answer)) {
       // The window shows the link; the main process opens it (meetings.ts).
-      this.#meetings?.learned(answer.url, lifetime, meeting);
+      this.#meetings?.learned(answer.url, lifetime, meeting, attempt);
     }
     // What is true now, with the answers about calls: a meeting of another call is over.
     if (

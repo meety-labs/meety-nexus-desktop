@@ -5,6 +5,10 @@ const call = '11111111-1111-4111-8111-111111111111';
 const ofCall = { call };
 const ofHuddle = { huddle: '22222222-2222-4222-8222-222222222222' };
 
+/** A request to join as the gateway sends it, and its answer. */
+const join = (meetings: Meetings, link: unknown, lifetime: AbortSignal, of: MeetingOf) =>
+  meetings.learned(link, lifetime, of, meetings.asking(of, lifetime));
+
 function setup() {
   const opened: string[] = [];
   let now = 1_000;
@@ -35,10 +39,10 @@ describe('meetings', () => {
   it('opens by itself after a call or accept on this device', () => {
     const { meetings, opened } = setup();
     meetings.expect();
-    meetings.learned(link, new AbortController().signal, ofCall);
+    join(meetings, link, new AbortController().signal, ofCall);
     expect(opened).toEqual([link]);
     // Once: the next answer with the same link (the client asks again) opens nothing more.
-    meetings.learned(link, new AbortController().signal, ofCall);
+    join(meetings, link, new AbortController().signal, ofCall);
     expect(opened).toEqual([link]);
   });
 
@@ -46,7 +50,7 @@ describe('meetings', () => {
     const { meetings, opened, later } = setup();
     meetings.expect();
     later(60_001);
-    meetings.learned(link, new AbortController().signal, ofCall);
+    join(meetings, link, new AbortController().signal, ofCall);
     expect(opened).toEqual([]);
     expect(meetings.request(link)).toBe(true);
     expect(opened).toEqual([link]);
@@ -56,14 +60,14 @@ describe('meetings', () => {
     const { meetings, opened } = setup();
     meetings.expect();
     meetings.cancel();
-    meetings.learned(link, new AbortController().signal, ofCall);
+    join(meetings, link, new AbortController().signal, ofCall);
     expect(opened).toEqual([]);
   });
 
   it('the window cannot open other addresses', () => {
     const { meetings, opened } = setup();
     expect(meetings.request('https://evil.example.com/')).toBe(false);
-    meetings.learned('javascript:alert(1)', new AbortController().signal, ofCall);
+    join(meetings, 'javascript:alert(1)', new AbortController().signal, ofCall);
     expect(meetings.request('javascript:alert(1)')).toBe(false);
     expect(opened).toEqual([]);
   });
@@ -71,11 +75,11 @@ describe('meetings', () => {
   it('a link is forgotten when its sign-in ends', () => {
     const { meetings, opened } = setup();
     const lifetime = new AbortController();
-    meetings.learned(link, lifetime.signal, ofCall);
+    join(meetings, link, lifetime.signal, ofCall);
     lifetime.abort();
     expect(meetings.request(link)).toBe(false);
     meetings.expect();
-    meetings.learned(link, lifetime.signal, ofCall);
+    join(meetings, link, lifetime.signal, ofCall);
     expect(opened).toEqual([]);
   });
 
@@ -86,7 +90,7 @@ describe('meetings', () => {
     meetings.expect();
     meetings.created(created, lifetime);
     expect(opened).toEqual([]);
-    meetings.learned(link, lifetime, ofCall);
+    join(meetings, link, lifetime, ofCall);
     expect(opened).toEqual([link]);
     expect(meetings.request(created)).toBe(true);
     expect(meetings.request(link)).toBe(true);
@@ -97,8 +101,8 @@ describe('meetings', () => {
     const { meetings } = setup();
     const lifetime = new AbortController().signal;
     const next = 'https://meet.example.com/r/next';
-    meetings.learned(link, lifetime, ofCall);
-    meetings.learned(next, lifetime, ofCall);
+    join(meetings, link, lifetime, ofCall);
+    join(meetings, next, lifetime, ofCall);
     expect(meetings.request(link)).toBe(false);
     expect(meetings.request(next)).toBe(true);
   });
@@ -111,7 +115,7 @@ describe('meetings', () => {
       departure: () => 'closeOrReturn',
     });
     const lifetime = new AbortController().signal;
-    meetings.learned(link, lifetime, ofCall);
+    join(meetings, link, lifetime, ofCall);
     meetings.created('https://meet.example.com/r/new', lifetime);
     expect(meetings.request(link)).toBe(true);
     expect(meetings.request('https://meet.example.com/r/new')).toBe(true);
@@ -141,7 +145,7 @@ describe('meetings', () => {
 
     // A late join of the call that has ended: no link, nothing opens.
     meetings.expect();
-    meetings.learned(link, lifetime, ofCall);
+    join(meetings, link, lifetime, ofCall);
     expect(opened).toEqual([]);
     expect(meetings.request(link)).toBe(false);
 
@@ -156,7 +160,7 @@ describe('meetings', () => {
     const meetings = new Meetings((_link, of) => opened.push(of));
     const lifetime = new AbortController().signal;
     meetings.expect();
-    meetings.learned(link, lifetime, ofCall);
+    join(meetings, link, lifetime, ofCall);
     expect(opened).toEqual([ofCall]);
   });
 
@@ -165,14 +169,68 @@ describe('meetings', () => {
     const meetings = new Meetings((_link, of) => opened.push(of));
     const lifetime = new AbortController().signal;
     const huddle = 'https://meet.example.com/r/huddle';
-    meetings.learned(huddle, lifetime, ofHuddle);
+    join(meetings, huddle, lifetime, ofHuddle);
     expect(opened).toEqual([]); // Not asked for here: only on request.
     meetings.expect();
-    meetings.learned(huddle, lifetime, ofHuddle);
+    join(meetings, huddle, lifetime, ofHuddle);
     expect(opened).toEqual([ofHuddle]);
     meetings.current(null, 1, lifetime);
     expect(meetings.request(huddle)).toBe(true);
     expect(opened).toEqual([ofHuddle, ofHuddle]);
+  });
+
+  it('a late answer to an earlier request never opens in place of the newer one', () => {
+    const opened: (MeetingOf | null)[] = [];
+    const meetings = new Meetings((_link, of) => opened.push(of));
+    const lifetime = new AbortController().signal;
+    const a = { huddle: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+    const b = { huddle: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb' };
+    meetings.expect();
+    const first = meetings.asking(a, lifetime);
+    meetings.cancel();
+    meetings.expect();
+    const second = meetings.asking(b, lifetime);
+    meetings.learned('https://meet.example.com/r/a', lifetime, a, first);
+    expect(opened).toEqual([]);
+    expect(meetings.request('https://meet.example.com/r/a')).toBe(true); // Still known, on request.
+    meetings.learned('https://meet.example.com/r/b', lifetime, b, second);
+    expect(opened).toEqual([a, b]);
+  });
+
+  it('in the other order too, and only the meeting named by the first request opens', () => {
+    const opened: (MeetingOf | null)[] = [];
+    const meetings = new Meetings((_link, of) => opened.push(of));
+    const lifetime = new AbortController().signal;
+    const a = { huddle: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' };
+    meetings.expect();
+    const mine = meetings.asking(ofHuddle, lifetime);
+    // Another request during the attempt, for another meeting, opens nothing by itself.
+    const other = meetings.asking(a, lifetime);
+    expect(other).toBeNull();
+    meetings.learned('https://meet.example.com/r/h', lifetime, ofHuddle, mine);
+    meetings.learned('https://meet.example.com/r/a', lifetime, a, other);
+    expect(opened).toEqual([ofHuddle]);
+  });
+
+  it('a repeated click opens once, and an answer of another sign-in opens nothing', () => {
+    const opened: (MeetingOf | null)[] = [];
+    const meetings = new Meetings((_link, of) => opened.push(of));
+    const before = new AbortController();
+    const after = new AbortController().signal;
+    meetings.expect();
+    const once = meetings.asking(ofHuddle, before.signal);
+    const twice = meetings.asking(ofHuddle, before.signal);
+    expect(twice).toBe(once);
+    meetings.learned('https://meet.example.com/r/h', before.signal, ofHuddle, once);
+    meetings.learned('https://meet.example.com/r/h', before.signal, ofHuddle, twice);
+    expect(opened).toEqual([ofHuddle]);
+
+    meetings.expect();
+    const old = meetings.asking(ofCall, before.signal);
+    before.abort(); // Signed out meanwhile.
+    meetings.learned(link, after, ofCall, old);
+    expect(meetings.asking(ofCall, before.signal)).toBeNull();
+    expect(opened).toEqual([ofHuddle]);
   });
 
   it('names the same meeting only for the same call or huddle', () => {

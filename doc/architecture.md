@@ -19,7 +19,8 @@ ESLint enforces the column "May use".
 ## The window
 
 - Sandboxed, context isolation on, no Node, no webviews, no windows opened by the page, no navigation away from
-  its own pages. Developer tools only in unpacked builds.
+  its own pages. A link to a web address (`http`, `https`, no name or password in it), such as one in a message,
+  opens in the browser of the system; any other address is refused. Developer tools only in unpacked builds.
 - Downloads only of files of conversations (`downloads.ts`): saved in the downloads folder without asking, under a
   name that is safe on every system and of its own (`plan (1).png`), never opened. The notice shows the file in its
   folder.
@@ -94,12 +95,15 @@ Never in the window of the client.
   `POST /huddles/{id}/join`) or to create a meeting (`POST /meetings`) on to the window, and the main process
   remembers the latest link of each until the sign-in changes.
 - After the person has called, accepted, started or joined a huddle on this device, the main process opens the
-  meeting by itself as soon as its link is known (within three minutes). For a huddle the window itself asks for
+  meeting by itself as soon as its link is known (within three minutes). Only the answer to the first request to join
+  after that, for that call or huddle and in the same sign-in, opens it: a late answer to an earlier request, given up
+  or not, is remembered but opens nothing by itself. For a huddle the window itself asks for
   the link (start, then join), as there is no page of its own. Otherwise, for example after a
   restart during a call, it opens only when the person chooses "Open meeting".
 - A meeting without a call never opens by itself, only when the person presses "Open".
-- The window can ask to open an address, but only a remembered meeting link opens: HTTPS, or HTTP on
-  the own machine for development, without a user name or password.
+- The window can ask to open an address: a remembered meeting link opens as a meeting (HTTPS, or HTTP on
+  the own machine for development, without a user name or password); another web address in the browser of the
+  system (see "The window").
 - Once the browser has taken the link, the window steps aside (minimized, or hidden with the tray):
   the system does not let the browser come to the front while the window has the focus.
 - Links are secrets: they are never written to the profile or the log.

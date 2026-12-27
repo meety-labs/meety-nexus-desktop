@@ -89,7 +89,7 @@ export class Gateway {
   readonly #pictures: Pictures;
   readonly #tokens = new SignInTokens();
   readonly #answers: Answers;
-  readonly #meetings: Pick<Meetings, 'departure'> | null;
+  readonly #meetings: Pick<Meetings, 'departure' | 'asking'> | null;
   readonly #busy: Record<Kind, number> = { plain: 0, stream: 0, upload: 0, download: 0 };
   readonly #most: Record<Kind, number>;
   readonly #client: string | null;
@@ -101,7 +101,10 @@ export class Gateway {
     profile: Profile,
     fetcher: typeof fetch,
     limits: GatewayLimits = defaultLimits,
-    meetings: Pick<Meetings, 'learned' | 'created' | 'current' | 'departure'> | null = null,
+    meetings: Pick<
+      Meetings,
+      'learned' | 'created' | 'current' | 'departure' | 'asking'
+    > | null = null,
     {
       client = null,
       tooOld = () => undefined,
@@ -216,6 +219,7 @@ export class Gateway {
     // alone keeps the connection, and a few of them are all there are per server.
     const finished = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempt: number | null = null;
     const deadline = (ms: number) => {
       timer = setTimeout(() => late.abort(), ms);
     };
@@ -231,7 +235,10 @@ export class Gateway {
       if (sent instanceof Response) {
         return sent;
       }
-      if (method === 'POST' && joinedMeeting(path) !== null && this.#meetings !== null) {
+      const joining = method === 'POST' ? joinedMeeting(path) : null;
+      if (joining !== null && this.#meetings !== null) {
+        // Which request's answer may open the meeting by itself.
+        attempt = this.#meetings.asking(joining, lifetime);
         // Only the main process knows where the meeting opens, so it says how its page ends.
         const onLeave = this.#meetings.departure;
         sent = {
@@ -320,6 +327,7 @@ export class Gateway {
         path,
         method,
         lifetime,
+        attempt,
       });
     } finally {
       clearTimeout(timer);

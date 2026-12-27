@@ -57,7 +57,15 @@ export class Meetings {
   #ofCall: Known | null = null;
   #ofHuddle: Known | null = null;
   #created: Known | null = null;
-  #expectedUntil = 0;
+  /** The person has just asked for a meeting on this device (`expect`): the first request to join after it names
+   * which meeting, in which sign-in; only the answer to a request of this attempt opens it. */
+  #attempt: {
+    id: number;
+    until: number;
+    target: MeetingOf | null;
+    lifetime: AbortSignal | null;
+  } | null = null;
+  #attempts = 0;
   /** What the server last said about the ready call, within one sign-in (its lifetime): answers come back out of
    * order, and only a newer revision may change what is open. `ready` is `undefined` until the first answer. */
   #said: { lifetime: AbortSignal; revision: number; ready: string | null | undefined } | null =
@@ -106,17 +114,38 @@ export class Meetings {
   /** The person has just called, accepted, started or joined a huddle on this device: the meeting opens as soon as
    * its link is known. Without this, for example after a restart during a call, it opens only on request. */
   expect() {
-    this.#expectedUntil = this.#now() + this.#waiting;
+    this.#attempt = {
+      id: ++this.#attempts,
+      until: this.#now() + this.#waiting,
+      target: null,
+      lifetime: null,
+    };
   }
 
+  /** The call, accept or join has failed or been given up: a late answer for it opens nothing. */
   cancel() {
-    this.#expectedUntil = 0;
+    this.#attempt = null;
+  }
+
+  /** A request to join `of` goes to the server now. Returns the attempt that its answer may open, or `null`: the first
+   * request after `expect` names the meeting; one for another meeting, or in another sign-in, opens nothing by itself. */
+  asking(of: MeetingOf, lifetime: AbortSignal): number | null {
+    const attempt = this.#attempt;
+    if (attempt === null || lifetime.aborted || this.#now() >= attempt.until) {
+      return null;
+    }
+    if (attempt.target === null) {
+      attempt.target = of;
+      attempt.lifetime = lifetime;
+    }
+    return sameMeeting(attempt.target, of) && attempt.lifetime === lifetime ? attempt.id : null;
   }
 
   /** The server has answered a request to join a call or a huddle with this link. A call's is known until the next
    * one, until the call is no longer the ready one, or until `lifetime` ends; a huddle's until the next one or the end
-   * of `lifetime`: when the huddle ends, Meety ends its meeting. */
-  learned(link: unknown, lifetime: AbortSignal, of: MeetingOf) {
+   * of `lifetime`: when the huddle ends, Meety ends its meeting. It opens by itself only as the answer to the request
+   * of the present attempt (`attempt` from `asking`): a late answer to an earlier one never takes its place. */
+  learned(link: unknown, lifetime: AbortSignal, of: MeetingOf, attempt: number | null = null) {
     if (!isMeetingLink(link) || lifetime.aborted) {
       return;
     }
@@ -130,8 +159,15 @@ export class Meetings {
     } else {
       this.#ofHuddle = { link, lifetime, of };
     }
-    if (this.#now() < this.#expectedUntil) {
-      this.#expectedUntil = 0;
+    const expected = this.#attempt;
+    if (
+      attempt !== null &&
+      expected?.id === attempt &&
+      expected.lifetime === lifetime &&
+      sameMeeting(expected.target, of) &&
+      this.#now() < expected.until
+    ) {
+      this.#attempt = null;
       this.#open(link, of);
     }
   }

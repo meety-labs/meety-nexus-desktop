@@ -36,6 +36,7 @@ import {
 } from './login.js';
 import { MeetingWindow } from './meeting-window.js';
 import { Meetings, type MeetingOf } from './meetings.js';
+import { isWebLink } from './web-link.js';
 import { Preferences } from './preferences.js';
 import { Presence } from './presence.js';
 import { Profile, type Vault } from './profile.js';
@@ -423,7 +424,13 @@ async function start() {
     // Started at login with the tray: it waits there.
     hidden: process.argv.includes(atLoginArgument) && presence.inTray,
     openLink: (address) => {
-      if (!fileWindows.open(address) && !meetings.request(address)) {
+      if (fileWindows.open(address) || meetings.request(address)) {
+        return;
+      }
+      // A link in a message or page, as a browser opens it in a new tab.
+      if (isWebLink(address)) {
+        openExternal(address);
+      } else {
         console.warn('Refused to open an address of the window.');
       }
     },
