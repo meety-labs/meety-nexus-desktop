@@ -6,6 +6,23 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-27
+
+Made for Meety Nexus 0.7.0 and Meety 0.7.0, with communication client 0.7.0 and UI library 0.13.0. It needs Meety
+Nexus 0.5 or later; Nexus 0.7.0 recommends this version.
+
+### Added
+
+- Everything of the web client of Nexus 0.7.0: groups and channels with a running huddle first, under **Huddles
+  now**; who is connected, also beside messages; a list of conversations that is resized and folds to its pictures;
+  code blocks that open large, with **Copy**, **Wrap lines** and **Download**; apps (webhooks) renamed, given a
+  picture or a new address by owners of a channel, and shown with their picture.
+
+### Changed
+
+- People are round, groups and channels keep the rounded square, apps have sharper corners; code blocks are dark in
+  both themes (UI library 0.11.0 to 0.13.0).
+
 ### Fixed
 
 - Links in messages open in the browser of the system, as in the web client; before, nothing happened.
