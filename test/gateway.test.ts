@@ -193,6 +193,27 @@ describe('the gateway', () => {
     expect((await put(101)).status).toBe(413);
   });
 
+  it("treats an app's picture as the own one: sent as it is, and fetched once as a picture", async () => {
+    await profile.signedIn(token);
+    const gate = gateway({ request: 8, picture: 100 });
+    const path = `${app}/conversations/${id}/webhooks/${id}/picture`;
+    const put = await gate.handle(
+      new Request(path, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'image/png' },
+        body: new Uint8Array(100),
+      }),
+    );
+    expect(put.status).toBe(200);
+    expect(header(only(), 'Content-Type')).toBe('image/png');
+    answer = async () =>
+      new Response(new Uint8Array([1]), { headers: { 'Content-Type': 'image/png' } });
+    const shown = await Promise.all([1, 2].map(() => gate.handle(new Request(`${path}/v1`))));
+    expect(shown.map(({ status }) => status)).toEqual([200, 200]);
+    expect(sent).toHaveLength(2);
+    expect(header(sent[1] as Sent, 'Accept')).toContain('image/png');
+  });
+
   it('adds the token, never follows a redirect, sends no cookies', async () => {
     await profile.signedIn(token);
     const response = await gateway().handle(new Request(`${app}/calls/${id}`));
@@ -225,7 +246,7 @@ describe('the gateway', () => {
     });
     answer = () => json({ type: 'urn:meety-nexus:client-too-old' }, 410);
     await named.handle(new Request(`${app}/conversations/${id}/messages`));
-    expect(header(only(), 'Nexus-Client')).toBe('desktop/0.2.0 contract=0.6');
+    expect(header(only(), 'Nexus-Client')).toBe('desktop/0.2.0 contract=0.7');
     expect(tooOld).toHaveBeenCalledOnce();
   });
 

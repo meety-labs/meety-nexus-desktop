@@ -17,7 +17,7 @@ import {
   joinedMeeting,
   kindOf,
   signIns,
-  userPicture,
+  shownPicture,
   withoutSignIn,
   type Kind,
 } from './gateway/routes.js';
@@ -38,7 +38,7 @@ export interface GatewayLimits {
   request: number;
   /** Bytes of a file going up: the server has its own, smaller limit. */
   upload: number;
-  /** Bytes of an own picture. */
+  /** Bytes of a picture: the own one, or an app's. */
   picture: number;
   /** Bytes of an answer that is not a stream: settings can hold 200 values of 2,048 characters. */
   answer: number;
@@ -192,7 +192,7 @@ export class Gateway {
     if (!allowed(method, path) || url.search.length > 1024) {
       return new Response(null, { status: 404 });
     }
-    if (method === 'GET' && userPicture.test(path)) {
+    if (method === 'GET' && shownPicture.test(path)) {
       return this.#picture(path);
     }
     const kind = kindOf(method, path);

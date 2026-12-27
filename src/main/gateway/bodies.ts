@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { pictureTypes } from './pictures.js';
 import { isRecord, problem } from './problems.js';
-import type { Kind } from './routes.js';
+import { sentPicture, type Kind } from './routes.js';
 
 /** What goes to the server: the body within its limit, and the headers that the server needs. */
 
@@ -128,7 +128,7 @@ export async function requestBody(
   try {
     body = await readLimited(
       request.body,
-      path === '/account/picture' ? limits.picture : limits.request,
+      sentPicture.test(path) ? limits.picture : limits.request,
     );
   } catch {
     return problem(413, 'request-too-large');
@@ -155,7 +155,7 @@ export function requestHeaders(kind: Kind, request: Request, path: string, withB
         ? fileType.test(sentType)
           ? sentType
           : 'application/octet-stream'
-        : path === '/account/picture' && pictureTypes.includes(sentType)
+        : sentPicture.test(path) && pictureTypes.includes(sentType)
           ? sentType
           : 'application/json';
   }

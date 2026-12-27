@@ -2,25 +2,27 @@ import type { MeetingOf } from '../meetings.js';
 import { filePath, uploadPath, uuid } from '../attachments.js';
 
 const conversation = `conversations/${uuid}`;
+const webhook = `${conversation}/webhooks/${uuid}`;
+const version = '[\\w-]{1,64}';
 
 /** The routes of the Client API that the communication client uses. `test/client-routes.test.ts`
  * runs every request of the installed client through them, and every route of the server's
  * description is either here or in `absentOnPurpose`. */
 const routes: Record<string, RegExp> = {
   GET: new RegExp(
-    `^/(?:me|devices|users(?:/${uuid}/picture/[\\w-]{1,64})?|directory|settings|events|presence|sign-in|account(?:/gravatar)?|calls(?:/current|/${uuid})?|channels|conversations|${conversation}(?:/messages|/changes|/threads/${uuid}/replies|/attachments/${uuid}|/webhooks)?)$`,
+    `^/(?:me|devices|users(?:/${uuid}/picture/${version})?|directory|settings|events|presence|sign-in|account(?:/gravatar)?|calls(?:/current|/${uuid})?|channels|conversations|${conversation}(?:/messages|/changes|/threads/${uuid}/replies|/attachments/${uuid}|/webhooks)?|${webhook}/picture/${version})$`,
   ),
   POST: new RegExp(
-    `^/(?:devices(?:/codes)?|accounts|invitations/check|guests/(?:link|admissions)|sign-in/email|account/email(?:/confirmation)?|meetings|calls(?:/seen|/${uuid}/(?:ringing|accept|decline|cancel|hang-up|join|join-elsewhere))?|channels(?:/${uuid}/membership)?|conversations|${conversation}/(?:members|messages|attachments|typing|webhooks|huddle)|huddles/${uuid}/(?:join|join-elsewhere|end|guest-links))$`,
+    `^/(?:devices(?:/codes)?|accounts|invitations/check|guests/(?:link|admissions)|sign-in/email|account/email(?:/confirmation)?|meetings|calls(?:/seen|/${uuid}/(?:ringing|accept|decline|cancel|hang-up|join|join-elsewhere))?|channels(?:/${uuid}/membership)?|conversations|${conversation}/(?:members|messages|attachments|typing|webhooks|huddle)|${webhook}/token|huddles/${uuid}/(?:join|join-elsewhere|end|guest-links))$`,
   ),
   PATCH: new RegExp(
-    `^/(?:settings|account|devices/${uuid}|${conversation}(?:/members/${uuid}|/messages/${uuid})?)$`,
+    `^/(?:settings|account|devices/${uuid}|${conversation}(?:/members/${uuid}|/messages/${uuid}|/webhooks/${uuid})?)$`,
   ),
   PUT: new RegExp(
-    `^/(?:directory/${uuid}|account/picture|channels/${uuid}/archived|${conversation}/(?:messages/${uuid}/reactions|cleared|read|notifications))$`,
+    `^/(?:directory/${uuid}|account/picture|channels/${uuid}/archived|${conversation}/(?:messages/${uuid}/reactions|cleared|read|notifications)|${webhook}/picture)$`,
   ),
   DELETE: new RegExp(
-    `^/(?:devices/(?:current|${uuid})|directory/${uuid}|account/(?:email(?:/confirmation)?|picture)|calls|${conversation}(?:/members/${uuid}|/messages/${uuid}|/attachments/${uuid}|/webhooks/${uuid})?|huddles/${uuid}/(?:guest-links|guests))$`,
+    `^/(?:devices/(?:current|${uuid})|directory/${uuid}|account/(?:email(?:/confirmation)?|picture)|calls|${conversation}(?:/members/${uuid}|/messages/${uuid}|/attachments/${uuid}|/webhooks/${uuid}(?:/picture)?)?|huddles/${uuid}/(?:guest-links|guests))$`,
   ),
 };
 
@@ -71,4 +73,8 @@ export const withoutSignIn = /^\/(?:sign-in(?:\/email)?|invitations\/check)$/;
 /** Requests that sign in, with a code and a token from here: with a code of a user, or with an
  * invitation that creates the account. */
 export const signIns = /^\/(?:devices|accounts)$/;
-export const userPicture = /^\/users\/.+\/picture\//;
+/** Pictures of users and apps: their content at an address never changes. */
+export const shownPicture =
+  /^\/(?:users\/[^/]+|conversations\/[^/]+\/webhooks\/[^/]+)\/picture\/[^/]+$/;
+/** A picture that is sent: the own one, or an app's. */
+export const sentPicture = new RegExp(`^/(?:account/picture|${webhook}/picture)$`);

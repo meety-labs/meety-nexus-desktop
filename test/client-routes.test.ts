@@ -103,6 +103,11 @@ const requests: Record<
   webhooks: (api) => api.webhooks(id),
   createWebhook: (api) => api.createWebhook(id, 'Monitor'),
   removeWebhook: (api) => api.removeWebhook(id, id),
+  renameWebhook: (api) => api.renameWebhook(id, id, 'Monitor'),
+  replaceWebhookAddress: (api) => api.replaceWebhookAddress(id, id),
+  setWebhookPicture: (api) =>
+    api.setWebhookPicture(id, id, new Blob(['picture'], { type: 'image/png' })),
+  removeWebhookPicture: (api) => api.removeWebhookPicture(id, id),
   startHuddle: (api) => api.startHuddle(id),
   joinHuddle: (api) => api.joinHuddle(id),
   joinHuddleElsewhere: (api) => api.joinHuddleElsewhere(id),

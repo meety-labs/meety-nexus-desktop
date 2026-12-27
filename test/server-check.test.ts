@@ -3,11 +3,11 @@ import { judge, refusal, updatePage } from '../src/main/server-check.js';
 
 const document = (
   desktop?: Discovery['clients']['desktop'],
-  api = { contract: '0.6', oldest: '0.6' },
+  api = { contract: '0.7', oldest: '0.6' },
 ): Discovery => ({
   format: 1,
   product: 'meety-nexus',
-  server: { version: '0.6.0' },
+  server: { version: '0.7.0' },
   apis: { client: { base: '/api/v1', ...api } },
   clients: { web: { url: 'https://nexus.example.com/' }, ...(desktop ? { desktop } : {}) },
   links: {},
@@ -35,7 +35,7 @@ describe('what the server says about this version', () => {
     expect(judge(document(undefined, { contract: '0.5', oldest: '0.5' }), '0.2.0').verdict).toBe(
       'older',
     );
-    expect(judge(document(undefined, { contract: '0.8', oldest: '0.7' }), '0.2.0')).toEqual({
+    expect(judge(document(undefined, { contract: '0.9', oldest: '0.8' }), '0.2.0')).toEqual({
       verdict: 'update',
       version: null,
       releases: null,
