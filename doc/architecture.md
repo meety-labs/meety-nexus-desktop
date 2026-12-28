@@ -206,6 +206,9 @@ data in a folder "Meety Nexus Desktop", invitation scheme `meety-nexus-desktop`.
   for each), and makes the GitHub release with the six installers, `SHA256SUMS`, a build-provenance
   attestation of each installer and the changelog section (`.github/workflows/release.yml`); the tag must
   name the version of `package.json` (`ci/check-version.sh`).
+- With the secret `NEXUS_NOTIFICATION_URL`, a webhook address of a Nexus channel, both GitHub
+  workflows post their outcome there once (`ci/notify.py`). The address is never printed, and a
+  message that cannot be sent fails nothing.
 
 ## Checks
 
