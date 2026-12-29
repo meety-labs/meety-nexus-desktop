@@ -10,7 +10,7 @@ const version = '[\\w-]{1,64}';
  * description is either here or in `absentOnPurpose`. */
 const routes: Record<string, RegExp> = {
   GET: new RegExp(
-    `^/(?:me|devices|users(?:/${uuid}/picture/${version})?|directory|settings|events|presence|sign-in|account(?:/gravatar)?|calls(?:/current|/${uuid})?|channels|conversations|${conversation}(?:/messages|/changes|/threads/${uuid}/replies|/attachments/${uuid}|/webhooks)?|${webhook}/picture/${version})$`,
+    `^/(?:me|devices|users(?:/${uuid}/picture/${version})?|directory|settings|events|presence|sign-in|account(?:/gravatar)?|calls(?:/current|/${uuid})?|channels|conversations|${conversation}(?:/messages|/changes|/threads/${uuid}/replies|/attachments/${uuid}|/previews/${uuid}/image|/webhooks)?|${webhook}/picture/${version})$`,
   ),
   POST: new RegExp(
     `^/(?:devices(?:/codes)?|accounts|invitations/check|guests/(?:link|admissions)|sign-in/email|account/email(?:/confirmation)?|meetings|calls(?:/seen|/${uuid}/(?:ringing|accept|decline|cancel|hang-up|join|join-elsewhere))?|channels(?:/${uuid}/membership)?|conversations|${conversation}/(?:members|messages|attachments|typing|webhooks|huddle)|${webhook}/token|huddles/${uuid}/(?:join|join-elsewhere|end|guest-links))$`,
@@ -76,5 +76,7 @@ export const signIns = /^\/(?:devices|accounts)$/;
 /** Pictures of users and apps: their content at an address never changes. */
 export const shownPicture =
   /^\/(?:users\/[^/]+|conversations\/[^/]+\/webhooks\/[^/]+)\/picture\/[^/]+$/;
+/** The picture of a link preview: the server fetched it from the linked site, up to 1 MiB. */
+export const previewPicture = new RegExp(`^/${conversation}/previews/${uuid}/image$`);
 /** A picture that is sent: the own one, or an app's. */
 export const sentPicture = new RegExp(`^/(?:account/picture|${webhook}/picture)$`);

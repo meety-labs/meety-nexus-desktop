@@ -178,6 +178,24 @@ describe('the gateway', () => {
     expect((await picture()).status).toBe(200);
   });
 
+  it('passes the picture of a link preview only as a picture, with the token', async () => {
+    await profile.signedIn(token);
+    const gate = gateway();
+    const preview = () =>
+      gate.handle(new Request(`${app}/conversations/${id}/previews/${id}/image`));
+    answer = () =>
+      new Response(new Uint8Array(1024 * 1024), { headers: { 'Content-Type': 'image/webp' } });
+    const shown = await preview();
+    expect(shown.status).toBe(200);
+    expect(shown.headers.get('Content-Type')).toBe('image/webp');
+    expect((await shown.arrayBuffer()).byteLength).toBe(1024 * 1024);
+    expect(header(only(), 'Authorization')).toBe(`Bearer ${token}`);
+    answer = () => new Response('<svg/>', { headers: { 'Content-Type': 'image/svg+xml' } });
+    expect((await preview()).status).toBe(404);
+    answer = () => new Response('<p>', { headers: { 'Content-Type': 'text/html' } });
+    expect((await preview()).status).toBe(404);
+  });
+
   it('sends the own picture as it is, up to its own limit', async () => {
     await profile.signedIn(token);
     const put = (size: number) =>

@@ -45,6 +45,8 @@ ESLint enforces the column "May use".
 - Pictures of people come the same way, with the address that the web client uses too. The main process
   fetches six at a time and keeps up to 300 in memory for the sign-in; the content at an address never
   changes. Only PNG and JPEG pass.
+- Pictures of link previews come the same way, up to 1 MiB each, as JPEG, PNG, GIF or WebP and as
+  nothing else: the server fetched them from the linked site, the window never contacts that site.
 - `window.desktop` offers:
   - the state (server, versions, preferences);
   - choosing or forgetting a server;

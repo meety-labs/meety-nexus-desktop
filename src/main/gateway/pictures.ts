@@ -1,5 +1,7 @@
 /** The only pictures that Nexus takes and gives. */
 export const pictureTypes = ['image/jpeg', 'image/png'];
+/** Pictures of link previews: those that Nexus shows in a message. */
+export const previewTypes = [...pictureTypes, 'image/gif', 'image/webp'];
 
 export interface Picture {
   type: string;

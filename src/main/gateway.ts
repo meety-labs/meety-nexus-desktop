@@ -9,13 +9,14 @@ import {
   SignInTokens,
   TooLong,
 } from './gateway/bodies.js';
-import { pictureAnswer, Pictures, pictureTypes } from './gateway/pictures.js';
+import { pictureAnswer, Pictures, pictureTypes, previewTypes } from './gateway/pictures.js';
 import { isRecord, problem } from './gateway/problems.js';
 import { fileAnswer, relay, streamAnswer } from './gateway/relay.js';
 import {
   allowed,
   joinedMeeting,
   kindOf,
+  previewPicture,
   signIns,
   shownPicture,
   withoutSignIn,
@@ -320,6 +321,12 @@ export class Gateway {
       }
       if (path === '/account/gravatar' && upstream.ok && type && pictureTypes.includes(type)) {
         return pictureAnswer({ type, content });
+      }
+      if (previewPicture.test(path) && upstream.ok) {
+        // Only as a picture, whatever the linked site had sent the server.
+        return type && previewTypes.includes(type)
+          ? pictureAnswer({ type, content })
+          : new Response(null, { status: 404 });
       }
       const text = new TextDecoder().decode(content);
       return await this.#answers.map(upstream, json ? text : null, {

@@ -88,6 +88,8 @@ const requests: Record<
   uploadAttachment: (api) =>
     api.uploadAttachment(id, new Blob(['picture'], { type: 'image/png' }), 'plan & notes.png'),
   removeAttachment: (api) => api.removeAttachment(id, id),
+  previewLinks: (api) => api.previewLinks(false),
+  previewImageUrl: (api, get) => get(api.previewImageUrl(id, id)),
   attachmentUrl: (api, get) =>
     Promise.all([get(api.attachmentUrl(id, id)), get(api.attachmentUrl(id, id, true))]),
   typing: (api) => api.typing(id, id),

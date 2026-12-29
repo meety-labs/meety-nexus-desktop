@@ -99,13 +99,3 @@ body:has(.screen-picker) {
   justify-content: flex-end;
   padding-top: 12px;
 }
-
-/* As in the UI library from 0.14.2, until a communication client built on it comes; then this goes. Scroll bars in the
-   colours of the theme, thin and without arrows. */
-[data-mn-theme] {
-  scrollbar-color: color-mix(in srgb, var(--mn-muted) 45%, transparent) transparent;
-}
-
-[data-mn-theme] * {
-  scrollbar-width: thin;
-}
