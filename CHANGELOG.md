@@ -6,15 +6,24 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-29
+
+Made for Meety Nexus 0.7.1 and Meety 0.7.0, with communication client 0.7.1 and UI library 0.14.2. It needs Meety
+Nexus 0.5 or later; Nexus 0.7.1 recommends this version.
+
 ### Added
 
+- Everything of the web client of Nexus 0.7.1: link previews under messages, where the server fetches them, with
+  their switch in **Settings**; text files that open as code; help while writing; a call card that can be made small
+  and moved.
 - A red dot on the program's icon while messages are unread or missed calls not seen: over the taskbar icon on
   Windows, on the Dock icon on macOS, a count where the Linux desktop shows badges, and on the tray icon everywhere,
   whose tooltip says what waits. Nothing while signed out.
 
 ### Changed
 
-- Scroll bars follow the theme: thin, in its colours, without arrows.
+- Scroll bars follow the theme: thin, in its colours, without arrows; code follows the theme too; the divider beside
+  the list is wider to take hold of (UI library 0.13.0 to 0.14.2).
 
 ## [0.4.0] - 2026-12-27
 
