@@ -5,6 +5,7 @@ import {
   app,
   BrowserWindow,
   ipcMain,
+  nativeImage,
   Notification,
   powerMonitor,
   protocol,
@@ -24,6 +25,7 @@ import {
   type SelectServerResult,
 } from '../shared/bridge.js';
 import { serveApp } from './app-protocol.js';
+import { attentionFrom, attentionText, dotPixels, needsAttention } from './attention.js';
 import { Downloads } from './downloads.js';
 import { FileWindows } from './file-window.js';
 import { defaultLimits, Gateway, readLimited } from './gateway.js';
@@ -380,6 +382,24 @@ async function start() {
     return result;
   });
   handle(channels.showWindow, async () => showWindow());
+  // Unread messages and missed calls: a red dot on the icon of the taskbar or the Dock, and on the tray icon.
+  const dot = nativeImage.createFromBitmap(dotPixels(32), {
+    width: 32,
+    height: 32,
+    scaleFactor: 2,
+  });
+  let attended = '';
+  handle(channels.attention, async (messages, calls) => {
+    const attention = attentionFrom(messages, calls);
+    const text = attentionText(attention);
+    if (text === attended) return;
+    attended = text;
+    presence.setAttention(text);
+    if (process.platform === 'win32') window?.setOverlayIcon(text ? dot : null, text);
+    else if (process.platform === 'darwin') app.dock?.setBadge(text ? '•' : '');
+    // Shown where the desktop has badges, such as KDE; elsewhere nothing happens.
+    else app.setBadgeCount(needsAttention(attention) ? attention.messages + attention.calls : 0);
+  });
   handle(channels.diagnostics, async () =>
     [
       `Meety Nexus Desktop ${version}`,

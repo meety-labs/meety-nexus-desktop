@@ -14,6 +14,7 @@ const channels = {
   cancelMeeting: 'desktop:cancel-meeting',
   setPreferences: 'desktop:set-preferences',
   showWindow: 'desktop:show-window',
+  attention: 'desktop:attention',
   diagnostics: 'desktop:diagnostics',
   invitation: 'desktop:invitation',
   wake: 'desktop:wake',
@@ -30,6 +31,8 @@ const bridge: DesktopBridge = {
   cancelMeeting: () => void ipcRenderer.invoke(channels.cancelMeeting),
   setPreferences: (change) => ipcRenderer.invoke(channels.setPreferences, change),
   showWindow: () => void ipcRenderer.invoke(channels.showWindow),
+  setAttention: (messages, calls) =>
+    void ipcRenderer.invoke(channels.attention, Number(messages), Number(calls)),
   diagnostics: () => ipcRenderer.invoke(channels.diagnostics),
   onInvitation: (listener) => {
     const invited = (_event: unknown, invitation: unknown) => {

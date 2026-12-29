@@ -208,7 +208,7 @@ export async function runSmoke(
     result.ready === true &&
     result.node === 'undefined undefined' &&
     result.bridge ===
-      'cancelMeeting,checkUpdates,diagnostics,expectMeeting,forgetServer,onInvitation,onUpdates,onWake,openUpdate,selectServer,setPreferences,showWindow,state' &&
+      'cancelMeeting,checkUpdates,diagnostics,expectMeeting,forgetServer,onInvitation,onUpdates,onWake,openUpdate,selectServer,setAttention,setPreferences,showWindow,state' &&
     result.violations === 0 &&
     result.api === 400 &&
     result.outside === 'blocked';

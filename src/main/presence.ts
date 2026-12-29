@@ -1,4 +1,8 @@
-import { Menu, Tray, nativeImage, type BrowserWindow } from 'electron';
+import { Menu, Tray, nativeImage, type BrowserWindow, type NativeImage } from 'electron';
+import { paintDot } from './attention.js';
+
+const trayName = 'Meety Nexus Desktop';
+const traySide = 32;
 
 /** Where the program is when its window is closed. By default closing the window quits it. With
  * the tray chosen, the window only hides, calls still ring, and the tray brings it back or quits. */
@@ -8,6 +12,9 @@ export class Presence {
   readonly #quit: () => void;
   #tray: Tray | null = null;
   #quitting = false;
+  /** What waits, for the tooltip; empty when nothing does: then the icon has no dot. */
+  #attention = '';
+  #images: { plain: NativeImage; dotted: NativeImage } | null = null;
 
   constructor({ icon, show, quit }: { icon: string; show: () => void; quit: () => void }) {
     this.#icon = icon;
@@ -41,11 +48,38 @@ export class Presence {
     this.#quitting = true;
   }
 
+  /** A red dot on the tray icon while something waits, and what in its tooltip. */
+  setAttention(text: string) {
+    if (text === this.#attention) return;
+    this.#attention = text;
+    this.#showAttention();
+  }
+
+  #showAttention() {
+    if (!this.#tray) return;
+    const images = this.#trayImages();
+    this.#tray.setImage(this.#attention ? images.dotted : images.plain);
+    this.#tray.setToolTip(this.#attention ? `${trayName}: ${this.#attention}` : trayName);
+  }
+
+  #trayImages() {
+    if (!this.#images) {
+      const plain = nativeImage
+        .createFromPath(this.#icon)
+        .resize({ width: traySide, height: traySide });
+      const dotted = nativeImage.createFromBitmap(paintDot(plain.toBitmap(), traySide), {
+        width: traySide,
+        height: traySide,
+      });
+      this.#images = { plain, dotted };
+    }
+    return this.#images;
+  }
+
   setTray(on: boolean) {
     if (on && !this.#tray) {
-      const image = nativeImage.createFromPath(this.#icon).resize({ width: 32, height: 32 });
-      const tray = new Tray(image);
-      tray.setToolTip('Meety Nexus Desktop');
+      const tray = new Tray(this.#trayImages().plain);
+      tray.setToolTip(trayName);
       tray.setContextMenu(
         Menu.buildFromTemplate([
           { label: 'Show', click: this.#show },
@@ -55,6 +89,7 @@ export class Presence {
       );
       tray.on('click', this.#show);
       this.#tray = tray;
+      this.#showAttention();
     } else if (!on && this.#tray) {
       this.#tray.destroy();
       this.#tray = null;

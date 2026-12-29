@@ -6,6 +6,12 @@ All notable changes are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- A red dot on the program's icon while messages are unread or missed calls not seen: over the taskbar icon on
+  Windows, on the Dock icon on macOS, a count where the Linux desktop shows badges, and on the tray icon everywhere,
+  whose tooltip says what waits. Nothing while signed out.
+
 ## [0.4.0] - 2026-12-27
 
 Made for Meety Nexus 0.7.0 and Meety 0.7.0, with communication client 0.7.0 and UI library 0.13.0. It needs Meety

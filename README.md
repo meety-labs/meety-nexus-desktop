@@ -30,6 +30,7 @@ settings as its web client, plus what a desktop program can do. The meetings the
 - **Sign in with a code** from your Nexus server, or by e-mail if it allows that; the sign-in stays in
   the system's store for secrets, never in the window.
 - **Calls ring here** even when the window is closed to the tray, with a system notification.
+- **A red dot** on the icon, in the taskbar and in the tray, while messages are unread or calls missed.
 - **Meetings open by themselves** after you call, accept or join a **huddle** of a group or channel on this
   device: in the browser or, if you choose so in the settings, in a window of their own. A new meeting without a call opens when you
   press **Open**.

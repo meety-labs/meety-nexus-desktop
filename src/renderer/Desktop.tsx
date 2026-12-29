@@ -88,6 +88,21 @@ function Connected({
     if (code) offerCode(code);
   }, [code, offerCode]);
   const { account, checkFailed } = useSyncExternalStore(client.subscribe, client.getState);
+
+  // Unread messages and missed calls not seen yet go to the icon; nothing while signed out.
+  useEffect(() => {
+    let sent = '';
+    const send = () => {
+      const { account: now, conversations, history } = client.getState();
+      const [messages, calls] =
+        now === 'signedIn' ? [conversations.unread, history.unseen] : [0, 0];
+      if (`${messages}/${calls}` === sent) return;
+      sent = `${messages}/${calls}`;
+      bridge.setAttention(messages, calls);
+    };
+    send();
+    return client.subscribe(send);
+  }, [client, bridge]);
   const [notice, setNotice] = useState('');
 
   // An invitation never signs in by itself: it offers the code, or leads to its server.

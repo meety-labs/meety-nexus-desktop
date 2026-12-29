@@ -73,6 +73,8 @@ export interface DesktopBridge {
   setPreferences(change: Partial<DesktopPreferences>): Promise<DesktopPreferences>;
   /** Brings the window to the front, also out of the tray. */
   showWindow(): void;
+  /** What waits: a red dot on the icon and the tray icon while either count is above 0. */
+  setAttention(messages: number, calls: number): void;
   /** Versions and state for a report of a problem: no token, code, link or history. */
   diagnostics(): Promise<string>;
   /** A link of the program has been opened while it runs. Returns what stops listening. */
@@ -97,6 +99,7 @@ export const channels = {
   cancelMeeting: 'desktop:cancel-meeting',
   setPreferences: 'desktop:set-preferences',
   showWindow: 'desktop:show-window',
+  attention: 'desktop:attention',
   diagnostics: 'desktop:diagnostics',
   invitation: 'desktop:invitation',
   wake: 'desktop:wake',

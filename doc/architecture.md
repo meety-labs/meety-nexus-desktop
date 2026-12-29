@@ -60,6 +60,10 @@ ESLint enforces the column "May use".
   it. The tray then shows it again or quits, and calls still ring and notify. Turning the tray off
   shows a hidden window.
 - A click on a call's notification brings the window back, also out of the tray.
+- What waits: the window sends the unread messages and the missed calls not seen yet (`setAttention`, both 0 while
+  signed out); the main process checks the counts and shows a red dot: an overlay of the taskbar icon on Windows, a
+  badge on the Dock on macOS, the count with `setBadgeCount` on Linux where the desktop shows badges, and a second
+  tray picture with the dot painted into it everywhere, with the counts in its tooltip.
 - A second start brings the running program to the front.
 - "Start at login" is off by default.
   - Where it works: Windows (login items of the system); Linux, AppImage or `.deb` (an entry in the
